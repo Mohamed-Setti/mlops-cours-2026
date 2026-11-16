@@ -1,0 +1,66 @@
+stages:
+  download:
+    cmd: python -m src.download
+    deps:
+      - src/dataset_config.py
+      - src/download.py
+    params:
+      - dataset.yaml:
+          - raw_path
+          - features
+          - target
+    outs:
+      - data/raw/dataset.csv
+
+  prepare:
+    cmd: python -m src.prepare
+    deps:
+      - src/dataset_config.py
+      - src/prepare.py
+      - data/raw/dataset.csv
+    params:
+      - dataset.yaml:
+          - raw_path
+          - features
+          - target
+          - split
+      - params.yaml:
+          - prepare
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/features.parquet
+
+  train:
+    cmd: python -m src.train
+    deps:
+      - src/dataset_config.py
+      - src/train.py
+      - data/processed/train.csv
+      - data/processed/test.csv
+    params:
+      - dataset.yaml:
+          - features
+          - target
+          - metrics
+      - params.yaml:
+          - train
+    outs:
+      - models/model/
+
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - src/dataset_config.py
+      - src/train.py
+      - src/evaluate.py
+      - data/processed/test.csv
+      - models/model/
+    params:
+      - dataset.yaml:
+          - features
+          - target
+          - metrics
+    metrics:
+      - reports/metrics.json:
+          cache: false
