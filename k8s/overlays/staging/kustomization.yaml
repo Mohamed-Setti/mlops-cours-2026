@@ -9,8 +9,8 @@ resources:
   - ../../base
 images:
   - name: scoring-api
-    newName: localhost:5001/scoring-api
-    newTag: "2.1.19"
+    newName: ghcr.io/mohamed-setti/mlops-cours-2026/scoring-api
+    newTag: "2.1.1"
 patches:
   # Économie de RAM : zéro pod quand personne n'appelle (scale-to-zero), un seul au plus
   - target:
