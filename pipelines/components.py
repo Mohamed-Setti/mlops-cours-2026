@@ -1,4 +1,3 @@
-
 # Fichier : pipelines/components.py
 """Composants KFP du pipeline de scoring (Lab 3).
 
@@ -172,13 +171,20 @@ def train_model(
     run_stage(
         "src.train",
         args=[
-            "--model", model_type,
-            "--C", C,
-            "--class_weight", class_weight,
-            "--n_estimators", n_estimators,
-            "--max_depth", max_depth,
-            "--learning_rate", learning_rate,
-            "--random_state", random_state,
+            "--model",
+            model_type,
+            "--C",
+            C,
+            "--class_weight",
+            class_weight,
+            "--n_estimators",
+            n_estimators,
+            "--max_depth",
+            max_depth,
+            "--learning_rate",
+            learning_rate,
+            "--random_state",
+            random_state,
         ],
         inputs={
             cfg.raw_path: raw_data.path,
@@ -194,9 +200,7 @@ def train_model(
     MlflowClient(mlflow_uri).set_tag(run_id, "kfp_run_id", kfp_run_id)
     model.metadata["mlflow_run_id"] = run_id
     model.metadata["model_type"] = model_type
-    model.metadata["decision_threshold"] = round(
-        metadata["decision_threshold"], 4
-    )
+    model.metadata["decision_threshold"] = round(metadata["decision_threshold"], 4)
     return run_id
 
 
@@ -238,9 +242,7 @@ def evaluate_model(
             metrics.log_metric(name, value)
 
     positive = str(cfg.positive_class)
-    others = sorted(
-        set(pd.read_csv(test_data.path)[cfg.target].astype(str)) - {positive}
-    )
+    others = sorted(set(pd.read_csv(test_data.path)[cfg.target].astype(str)) - {positive})
     negative = others[0] if len(others) == 1 else f"non {positive}"
 
     c = results["confusion"]

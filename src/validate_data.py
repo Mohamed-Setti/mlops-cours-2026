@@ -39,10 +39,7 @@ def build_expectations(cfg: DatasetConfig, ref: pd.DataFrame) -> list:
     E = gx.expectations
     expectations = []
     add = expectations.append
-    numeric = [
-        c for c in cfg.columns
-        if c != cfg.target and pd.api.types.is_numeric_dtype(ref[c])
-    ]
+    numeric = [c for c in cfg.columns if c != cfg.target and pd.api.types.is_numeric_dtype(ref[c])]
     categorical = [c for c in cfg.columns if c not in numeric and c != cfg.target]
 
     add(E.ExpectTableColumnsToMatchSet(column_set=cfg.columns, exact_match=False))
@@ -108,9 +105,7 @@ def save_suite(expectations: list) -> gx.ExpectationSuite:
         .add_dataframe_asset("dataframe")
         .add_batch_definition_whole_dataframe("full")
     )
-    suite = context.suites.add_or_update(
-        gx.ExpectationSuite(name=SUITE, expectations=expectations)
-    )
+    suite = context.suites.add_or_update(gx.ExpectationSuite(name=SUITE, expectations=expectations))
     definition = context.validation_definitions.add_or_update(
         gx.ValidationDefinition(name=SUITE, data=batch, suite=suite)
     )
@@ -128,9 +123,7 @@ def save_suite(expectations: list) -> gx.ExpectationSuite:
 def validate(cfg: DatasetConfig, df: pd.DataFrame):
     """Lance le checkpoint versionné sur df ; renvoie le résultat de la validation."""
     if not (PROJECT_ROOT / "gx" / "checkpoints" / f"{CHECKPOINT}.json").exists():
-        raise SystemExit(
-            "Suite absente : lancez python -m src.validate_data --build-suite"
-        )
+        raise SystemExit("Suite absente : lancez python -m src.validate_data --build-suite")
 
     missing = [c for c in cfg.columns if c not in df.columns]
     if missing:
@@ -140,18 +133,14 @@ def validate(cfg: DatasetConfig, df: pd.DataFrame):
         )
 
     context = gx.get_context(mode="file", project_root_dir=PROJECT_ROOT)
-    result = context.checkpoints.get(CHECKPOINT).run(
-        batch_parameters={"dataframe": df}
-    )
+    result = context.checkpoints.get(CHECKPOINT).run(batch_parameters={"dataframe": df})
     return next(iter(result.run_results.values()))
 
 
 def check_name(r) -> str:
     """Nom lisible d'une expectation."""
     config = r.expectation_config
-    name = config.type + (
-        f"({config.kwargs['column']})" if "column" in config.kwargs else ""
-    )
+    name = config.type + (f"({config.kwargs['column']})" if "column" in config.kwargs else "")
     return f"{name} : {config.description}" if config.description else name
 
 
@@ -164,28 +153,19 @@ def expected(r) -> str:
     """Les paramètres de l'expectation."""
     kwargs = r.expectation_config.kwargs
     return ", ".join(
-        f"{k}={str(v)[:80]}"
-        for k, v in kwargs.items()
-        if k not in ("column", "batch_id")
+        f"{k}={str(v)[:80]}" for k, v in kwargs.items() if k not in ("column", "batch_id")
     )
 
 
 def observed(r) -> str:
     """Ce que GX a observé."""
     if not r.success and r.exception_info.get("raised_exception"):
-        return "erreur : " + str(
-            r.exception_info.get("exception_message")
-        )[:150]
+        return "erreur : " + str(r.exception_info.get("exception_message"))[:150]
 
     res = r.result or {}
     if "unexpected_count" in res:
-        sample = ", ".join(
-            map(str, (res.get("partial_unexpected_list") or [])[:5])
-        )
-        text = (
-            f"{res['unexpected_count']} hors contrat "
-            f"({res['unexpected_percent']:.1f} %)"
-        )
+        sample = ", ".join(map(str, (res.get("partial_unexpected_list") or [])[:5]))
+        text = f"{res['unexpected_count']} hors contrat ({res['unexpected_percent']:.1f} %)"
         return f"{text} : {sample}…" if sample and not r.success else text
 
     return str(res.get("observed_value", ""))
@@ -230,12 +210,8 @@ def main() -> int:
     cfg = load_config()
 
     if args.build_suite:
-        suite = save_suite(
-            build_expectations(cfg, pd.read_csv(args.csv or REFERENCE_CSV))
-        )
-        print(
-            f"Suite {SUITE} : {len(suite.expectations)} expectations -> gx/expectations/"
-        )
+        suite = save_suite(build_expectations(cfg, pd.read_csv(args.csv or REFERENCE_CSV)))
+        print(f"Suite {SUITE} : {len(suite.expectations)} expectations -> gx/expectations/")
         return 0
 
     df = pd.read_csv(args.csv or cfg.raw_path)
@@ -248,16 +224,14 @@ def main() -> int:
         "n_failed": len(failed),
         "failed": failed,
         "rows": len(df),
-        "positive_rate": round(
-            float(cfg.encode_target(df[cfg.target]).mean()), 4
-        ) if has_target else None,
+        "positive_rate": round(float(cfg.encode_target(df[cfg.target]).mean()), 4)
+        if has_target
+        else None,
         "suite": SUITE,
     }
 
     REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_JSON.write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", "utf-8"
-    )
+    REPORT_JSON.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", "utf-8")
     write_html(results, summary, REPORT_HTML)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0 if summary["success"] else 1
